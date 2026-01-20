@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Like / Don't Like Grammar Game v0.3</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; background: #f9f9f9; }
+  h1 { color: #333; }
+  #stats { margin: 10px 0; font-size: 1.2em; }
+  #sentence { font-size: 1.8em; margin: 20px 0; min-height: 50px; }
+  .option-btn {
+    display: inline-block;
+    margin: 8px;
+    padding: 12px 20px;
+    background: #fff;
+    border: 2px solid #333;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1em;
+    transition: background 0.3s;
+  }
+  .option-btn:hover { background: #e0e0e0; }
+  #feedback { font-size: 1.4em; margin-top: 10px; height: 40px; }
+  .correct { color: green; }
+  .wrong { color: red; }
+  #endScreen { display: none; margin-top: 20px; }
+  #endScreen button { padding: 10px 20px; font-size: 1em; }
+</style>
+</head>
+<body>
+
+<h1>Like / Don't Like Practice v0.3</h1>
+<div id="stats">
+  Time: <span id="time">60</span>s | 
+  Score: <span id="score">0</span> | 
+  Combo: <span id="combo">0</span>
+</div>
+<div id="sentence"></div>
+<div id="options"></div>
+<div id="feedback"></div>
+<button id="nextBtn" onclick="nextQuestion()">Next</button>
+
+<div id="endScreen">
+  <h2>Time's up!</h2>
+  <p id="finalStats"></p>
+  <button onclick="startGame()">Great job! Start again?</button>
+</div>
+
+<script>
+const vocab = [
+  "bananas","apples","cake","biscuits","burgers","lemonade","water","milk","beans",
+  "meatballs","bread","salad","mango","chicken","chocolate","juice","grapes",
+  "sausages","pasta","tomatoes","carrots","cheese","potatoes"
+];
+const smiley = "😊";
+const frowny = "☹️";
+
+let correctAnswer = "";
+let timeLeft = 60;
+let timerInterval;
+let score = 0;
+let combo = 0;
+let totalQuestions = 0;
+let correctCount = 0;
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function startGame() {
+  document.getElementById('endScreen').style.display = 'none';
+  document.getElementById('nextBtn').disabled = false;
+  score = 0;
+  combo = 0;
+  totalQuestions = 0;
+  correctCount = 0;
+  timeLeft = 60;
+  updateStats();
+  generateQuestion();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById('time').textContent = timeLeft;
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function endGame() {
+  clearInterval(timerInterval);
+  document.getElementById('sentence').textContent = "";
+  document.getElementById('options').innerHTML = "";
+  document.getElementById('feedback').textContent = "";
+  document.getElementById('nextBtn').disabled = true;
+  document.getElementById('finalStats').textContent = 
+    `Score: ${score} | Correct: ${correctCount}/${totalQuestions}`;
+  document.getElementById('endScreen').style.display = 'block';
+}
+
+function updateStats() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('combo').textContent = combo;
+}
+
+function generateQuestion() {
+  document.getElementById('feedback').textContent = "";
+  let type = Math.random() < 0.5 ? "statement" : "question";
+
+  if (type === "statement") {
+    let pronounType = rand(["I","he","she"]);
+    let isPositive = Math.random() < 0.5;
+    let food = rand(vocab);
+    let face = isPositive ? smiley : frowny;
+
+    if (pronounType === "I") {
+      correctAnswer = isPositive ? "like" : "don't like";
+    } else {
+      correctAnswer = isPositive ? "likes" : "doesn't like";
+    }
+
+    document.getElementById('sentence').textContent = 
+      pronounType.charAt(0).toUpperCase() + pronounType.slice(1) + " " + face + " " + food;
+    renderOptions(["like","don't like","likes","doesn't like"]);
+
+  } else {
+    let pronounType = rand(["you","he","she"]);
+    let food = rand(vocab);
+    let isPositive = Math.random() < 0.5;
+    let question = "";
+    let answerPattern = [];
+    let startText = isPositive ? "Yes, " : "No, ";
+
+    if (pronounType === "you") {
+      question = "Do you like " + food + "?";
+      correctAnswer = startText + (isPositive ? "I do." : "I don't.");
+      answerPattern = ["I do.","I does.","I don't.","I doesn't."];
+    }
+    else if (pronounType === "he") {
+      question = "Does he like " + food + "?";
+      correctAnswer = startText + (isPositive ? "he does." : "he doesn't.");
+      answerPattern = ["he do.","he does.","he don't.","he doesn't."];
+    }
+    else {
+      question = "Does she like " + food + "?";
+      correctAnswer = startText + (isPositive ? "she does." : "she doesn't.");
+      answerPattern = ["she do.","she does.","she don't.","she doesn't."];
+    }
+
+    document.getElementById('sentence').textContent = question;
+    renderOptions(answerPattern, startText);
+  }
+}
+
+function renderOptions(options, prefix="") {
+  const container = document.getElementById('options');
+  container.innerHTML = "";
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.textContent = prefix + opt;
+    btn.className = "option-btn";
+    btn.onclick = () => checkAnswer(prefix + opt);
+    container.appendChild(btn);
+  });
+}
+
+function checkAnswer(choice) {
+  totalQuestions++;
+  const feedback = document.getElementById('feedback');
+  if (choice === correctAnswer) {
+    correctCount++;
+    combo++;
+    let points = 1 + Math.max(0, combo - 1); // combo bonus
+    score += points;
+    feedback.textContent = `✅ Correct! +${points} point${points>1?"s":""}`;
+    feedback.className = "correct";
+  } else {
+    combo = 0;
+    feedback.textContent = `❌ Oops! The correct answer is "${correctAnswer}"`;
+    feedback.className = "wrong";
+  }
+  updateStats();
+}
+
+function nextQuestion() {
+  generateQuestion();
+}
+
+startGame();
+</script>
+
+</body>
+</html>
